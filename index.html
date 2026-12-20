@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Task Tracker v2</title>
+<meta name="claude:search" content="A personal task tracker that stores everything in the browser. Each task has a start date, an end date recorded when ticked complete, and any number of labelled detail fields such as usernames, passwords and payment links. Overdue tasks get WhatsApp reminders after two days.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f5f2;--surface:#ffffff;--ink:#14231c;--muted:#5d6b64;--line:#d9dfda;--accent:#0f6b4a;--accent-ink:#ffffff;--warn:#b4401a;--warn-bg:#fbeee7;--done:#7a8a82;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1612;--surface:#17221c;--ink:#e8efea;--muted:#9aaba1;--line:#2a3a31;--accent:#3fbf8a;--accent-ink:#06150d;--warn:#f0936b;--warn-bg:#2b1a12;--done:#6f8278}}
+:root[data-theme="dark"]{--bg:#0e1612;--surface:#17221c;--ink:#e8efea;--muted:#9aaba1;--line:#2a3a31;--accent:#3fbf8a;--accent-ink:#06150d;--warn:#f0936b;--warn-bg:#2b1a12;--done:#6f8278}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif}
+main{max-width:1320px;margin:0 auto;padding:28px 18px 60px}
+.layout{display:block}
+@media(min-width:900px){
+html,body{height:100%;overflow:hidden}
+main{height:100%;display:flex;flex-direction:column;padding:16px 22px 14px}
+h1{font-size:28px}
+.sub{margin:0 0 12px;font-size:14px}
+.layout{flex:1;min-height:0;display:grid;grid-template-columns:minmax(360px,5fr) 7fr;gap:20px}
+.col{overflow-y:auto;min-height:0;padding-right:6px}
+.col>section:last-child{margin-bottom:4px}
+}
+h1{font:800 clamp(28px,6vw,42px)/1.05 "Bricolage Grotesque",Figtree,sans-serif;margin:0 0 4px;letter-spacing:-.02em}
+h2{font:600 19px "Bricolage Grotesque",Figtree,sans-serif;margin:0 0 12px}
+.sub{color:var(--muted);margin:0 0 24px}
+section{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:18px}
+label{display:block;font-size:14px;font-weight:500;margin:0 0 4px}
+input,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 11px}
+input:focus-visible,textarea:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+textarea{resize:vertical;min-height:64px}
+.field{margin-bottom:12px}
+button{font:600 15px Figtree,sans-serif;border:0;border-radius:6px;padding:10px 16px;cursor:pointer;background:var(--accent);color:var(--accent-ink)}
+button.ghost{background:transparent;color:var(--muted);border:1px solid var(--line);padding:6px 10px;font-size:13px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.hint{font-size:13px;color:var(--muted);margin:8px 0 0}
+.status{font-size:14px;margin-top:8px;color:var(--accent)}
+.lock{background:var(--warn-bg);color:var(--warn);border-radius:6px;padding:9px 12px;font-size:14px;margin-bottom:12px}
+.fhead{display:flex;justify-content:space-between;align-items:center;margin:4px 0 8px}
+.fhead span{font-size:14px;font-weight:500}
+.plus{width:34px;height:34px;padding:0;font-size:22px;line-height:1;border-radius:50%}
+.frow{display:grid;grid-template-columns:1fr 1.5fr auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.frow .sec{display:flex;gap:5px;align-items:center;margin:0;font-size:13px;color:var(--muted);white-space:nowrap}
+.frow .sec input{width:auto}
+@media(max-width:560px){.frow{grid-template-columns:1fr auto;}.frow .fl,.frow .fv{grid-column:1/-1}}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.task{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start;padding:14px 0;border-top:1px solid var(--line)}
+.task:first-of-type{border-top:0}
+.task>input[type=checkbox]{width:22px;height:22px;margin-top:2px;accent-color:var(--accent)}
+.t-title{font-weight:600;overflow-wrap:anywhere}
+.t-det{color:var(--muted);font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.dates{font-size:13px;color:var(--muted);margin-top:4px}
+.task.done .t-title{text-decoration:line-through;color:var(--done)}
+.badge{display:inline-block;font-size:12px;font-weight:600;border-radius:99px;padding:1px 9px;margin-left:6px;background:var(--warn-bg);color:var(--warn)}
+.badge.ok{background:transparent;border:1px solid var(--line);color:var(--accent)}
+.acts{display:flex;flex-direction:column;gap:6px}
+details.more{margin-top:8px}
+details.more summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--accent)}
+.kv{display:grid;grid-template-columns:130px 1fr auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.kv:last-child{border-bottom:0}
+.kv .k{color:var(--muted);overflow-wrap:anywhere}
+.kv .v{overflow-wrap:anywhere;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+.kv a{color:var(--accent)}
+.kv .b{display:flex;gap:6px}
+@media(max-width:560px){.kv{grid-template-columns:1fr auto}.kv .k{grid-column:1/-1}}
+.rem{display:flex;gap:12px;justify-content:space-between;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.rem:first-of-type{border-top:0}
+.rem a.wa{display:inline-block;background:var(--accent);color:var(--accent-ink);text-decoration:none;font-weight:600;font-size:14px;border-radius:6px;padding:8px 12px;white-space:nowrap}
+.empty{color:var(--muted);margin:0}
+.tabs{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.tabs button{background:transparent;color:var(--muted);border:1px solid var(--line);padding:5px 12px;font-size:13px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.note{font-size:13px;color:var(--muted)}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f6b4a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tasks">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/icon-192.png">
+</head>
+<body>
+<main>
+<h1>Task tracker</h1>
+<p class="sub">Tasks with start and end dates, saved logins and links for each one, and WhatsApp reminders for anything open past two days.</p>
+
+<div class="layout">
+<div class="col">
+<section id="setup">
+  <h2>1. WhatsApp number</h2>
+  <div class="field">
+    <label for="phone">Number with country code, digits only (for example 919876543210)</label>
+    <input id="phone" inputmode="numeric" autocomplete="off" placeholder="919876543210">
+  </div>
+  <button id="savePhone" type="button">Save number</button>
+  <div class="status" id="phoneStatus" role="status"></div>
+</section>
+
+<section>
+  <h2 id="formTitle">2. Add a task</h2>
+  <div class="lock" id="lock">Save your WhatsApp number above to start adding tasks.</div>
+  <div class="field"><label for="title">Task</label><input id="title" maxlength="120"></div>
+  <div class="field"><label for="details">Task details</label><textarea id="details" maxlength="800"></textarea></div>
+  <div class="field"><label for="start">Start date</label><input id="start" type="date"></div>
+
+  <div class="fhead"><span>Extra details (username, password, payment link, other links or data)</span>
+    <button id="addRow" class="plus" type="button" aria-label="Add a detail" title="Add a detail">+</button></div>
+  <div id="rows"></div>
+  <datalist id="labels"><option value="Software name"><option value="Website link"><option value="Username"><option value="Password"><option value="Email"><option value="Payment gateway link"><option value="Payment ID"><option value="Account number"><option value="Other link"><option value="Notes"></datalist>
+
+  <div class="btns"><button id="add" type="button">Add task</button><button id="cancel" class="ghost" type="button" style="display:none">Cancel edit</button></div>
+</section>
+
+<section>
+  <h2>Backup</h2>
+  <p class="note" style="margin-top:0">Everything is saved in this browser on this computer, as plain text, so avoid sharing the computer. Clearing browser data erases it, so copy a backup now and then.</p>
+  <textarea id="bk" aria-label="Backup text" placeholder="Backup text appears here, or paste a backup to restore"></textarea>
+  <div class="btns"><button id="exp" type="button" class="ghost">Show backup text</button><button id="imp" type="button" class="ghost">Restore from text</button></div>
+  <div class="status" id="bkStatus" role="status"></div>
+</section>
+</div>
+<div class="col">
+<section>
+  <h2>Reminders</h2>
+  <p class="hint" style="margin:0 0 10px">Tasks still open more than two days after their start date. Each button opens WhatsApp with the message ready to send to your number.</p>
+  <div id="reminders"></div>
+</section>
+
+<section>
+  <h2>All tasks</h2>
+  <div class="tabs" role="group" aria-label="Filter">
+    <button type="button" data-f="all" aria-pressed="true">All</button>
+    <button type="button" data-f="open" aria-pressed="false">Open</button>
+    <button type="button" data-f="done" aria-pressed="false">Completed</button>
+  </div>
+  <div id="list"></div>
+</section>
+
+</div>
+</div>
+</main>
+
+<script>
+(function(){
+  var KEY="tt_state_v2",OLD="tt_state_v1";
+  var state={phone:"",tasks:[]},filter="all",editing=null,openIds={};
+  var SECRET=/pass|pwd|pin|secret|token|key|otp|cvv/i;
+  function load(k){try{var r=localStorage.getItem(k);if(r){var p=JSON.parse(r);if(p&&Array.isArray(p.tasks))return p;}}catch(e){}return null;}
+  var s=load(KEY)||load(OLD);if(s)state=s;
+  state.tasks.forEach(function(t){if(!Array.isArray(t.fields))t.fields=[];});
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+  var $=function(id){return document.getElementById(id)};
+  function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+  function dayNum(s){var a=s.split("-");return Date.UTC(+a[0],+a[1]-1,+a[2])/864e5;}
+  function fmt(s){var a=s.split("-");return new Date(+a[0],+a[1]-1,+a[2]).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"});}
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]});}
+  function daysOpen(t){return dayNum(today())-dayNum(t.start);}
+  function overdue(t){return !t.end&&daysOpen(t)>2;}
+  function copy(txt,btn){
+    function ok(){var o=btn.textContent;btn.textContent="Copied";setTimeout(function(){btn.textContent=o},1200);}
+    function fb(){var a=document.createElement("textarea");a.value=txt;document.body.appendChild(a);a.select();try{document.execCommand("copy");ok();}catch(e){}document.body.removeChild(a);}
+    try{navigator.clipboard.writeText(txt).then(ok,fb);}catch(e){fb();}
+  }
+
+  $("start").value=today();$("phone").value=state.phone||"";
+
+  /* form rows */
+  function addRow(f){
+    f=f||{label:"",value:"",secret:false};
+    var d=document.createElement("div");d.className="frow";
+    d.innerHTML='<input class="fl" list="labels" placeholder="Label (e.g. Username)" maxlength="60" aria-label="Label">'+
+      '<input class="fv" placeholder="Detail" maxlength="500" aria-label="Detail" autocomplete="off">'+
+      '<label class="sec"><input type="checkbox" class="fs"> Secret</label>'+
+      '<button type="button" class="ghost fx" aria-label="Remove this detail">\u2715</button>';
+    var l=d.querySelector(".fl"),v=d.querySelector(".fv"),c=d.querySelector(".fs");
+    l.value=f.label;v.value=f.value;c.checked=!!f.secret;v.type=c.checked?"password":"text";
+    if(f.label||f.value)d.dataset.manual="1";
+    l.addEventListener("input",function(){if(!d.dataset.manual){c.checked=SECRET.test(l.value);v.type=c.checked?"password":"text";}});
+    c.addEventListener("change",function(){d.dataset.manual="1";v.type=c.checked?"password":"text";});
+    d.querySelector(".fx").onclick=function(){d.remove();};
+    $("rows").appendChild(d);
+    return d;
+  }
+  $("addRow").onclick=function(){addRow().querySelector(".fl").focus();};
+  function collect(){
+    return Array.prototype.map.call($("rows").children,function(d){
+      return{label:d.querySelector(".fl").value.trim(),value:d.querySelector(".fv").value,secret:d.querySelector(".fs").checked};
+    }).filter(function(f){return f.label||f.value;}).map(function(f){if(!f.label)f.label="Detail";return f;});
+  }
+  function resetForm(){editing=null;$("title").value="";$("details").value="";$("start").value=today();$("rows").innerHTML="";
+    $("add").textContent="Add task";$("cancel").style.display="none";$("formTitle").textContent="2. Add a task";}
+
+  function refreshLock(){
+    var ok=!!state.phone;
+    $("lock").style.display=ok?"none":"block";
+    ["title","details","start","add","addRow"].forEach(function(i){$(i).disabled=!ok;});
+    $("phoneStatus").style.color="";
+    $("phoneStatus").textContent=ok?"Reminders will go to +"+state.phone+".":"";
+  }
+  $("savePhone").onclick=function(){
+    var v=$("phone").value.replace(/\D/g,"");
+    if(v.length<8||v.length>15){$("phoneStatus").textContent="Enter 8 to 15 digits, including the country code.";$("phoneStatus").style.color="var(--warn)";return;}
+    state.phone=v;save();refreshLock();render();
+  };
+
+  $("add").onclick=function(){
+    var title=$("title").value.trim();
+    if(!title){$("title").focus();return;}
+    var data={title:title,details:$("details").value.trim(),start:$("start").value||today(),fields:collect()};
+    if(editing){var t=state.tasks.find(function(x){return x.id===editing});if(t){t.title=data.title;t.details=data.details;t.start=data.start;t.fields=data.fields;}}
+    else state.tasks.unshift({id:Date.now().toString(36),title:data.title,details:data.details,start:data.start,end:null,reminded:null,fields:data.fields});
+    resetForm();save();render();
+  };
+  $("cancel").onclick=resetForm;
+
+  function startEdit(id){
+    var t=state.tasks.find(function(x){return x.id===id});if(!t)return;
+    editing=id;$("title").value=t.title;$("details").value=t.details||"";$("start").value=t.start;
+    $("rows").innerHTML="";t.fields.forEach(addRow);
+    $("add").textContent="Save changes";$("cancel").style.display="";$("formTitle").textContent="Editing task";
+    $("title").scrollIntoView({behavior:"smooth",block:"center"});$("title").focus();
+  }
+
+  document.querySelectorAll(".tabs button").forEach(function(b){
+    b.onclick=function(){filter=b.dataset.f;document.querySelectorAll(".tabs button").forEach(function(x){x.setAttribute("aria-pressed",x===b)});render();};
+  });
+
+  function waLink(t){
+    var msg="Reminder: your task \u201c"+t.title+"\u201d started on "+fmt(t.start)+" and is still not completed ("+daysOpen(t)+" days open). Please finish it.";
+    return "https://wa.me/"+state.phone+"?text="+encodeURIComponent(msg);
+  }
+  function valHtml(f){
+    var v=f.value;
+    if(/^(https?:\/\/|www\.)/i.test(v.trim())){var u=v.trim();if(!/^https?:/i.test(u))u="https://"+u;return '<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(v)+'</a>';}
+    return esc(v);
+  }
+
+  function render(){
+    var rem=state.tasks.filter(overdue);
+    $("reminders").innerHTML=rem.length?rem.map(function(t){
+      return '<div class="rem"><div><div class="t-title">'+esc(t.title)+'</div><div class="dates">Started '+fmt(t.start)+' \u2022 '+daysOpen(t)+' days open'+(t.reminded?' \u2022 last reminded '+fmt(t.reminded):'')+'</div></div>'+
+        (state.phone?'<a class="wa" href="'+waLink(t)+'" target="_blank" rel="noopener" data-r="'+t.id+'">Send on WhatsApp</a>':'<span class="hint">Set number first</span>')+'</div>';
+    }).join(""):'<p class="empty">Nothing overdue. Tasks appear here once they pass two days without being completed.</p>';
+    $("reminders").querySelectorAll("a[data-r]").forEach(function(a){
+      a.addEventListener("click",function(){var t=state.tasks.find(function(x){return x.id===a.dataset.r});if(t){t.reminded=today();save();setTimeout(render,300);}});
+    });
+
+    var items=state.tasks.filter(function(t){return filter==="all"||(filter==="open"?!t.end:!!t.end);});
+    $("list").innerHTML=items.length?items.map(function(t){
+      var b=t.end?'<span class="badge ok">Completed</span>':(overdue(t)?'<span class="badge">Overdue</span>':'');
+      var f=t.fields.length?'<details class="more" data-o="'+t.id+'"'+(openIds[t.id]?' open':'')+'><summary>Details ('+t.fields.length+')</summary>'+
+        t.fields.map(function(x,i){return '<div class="kv"><div class="k">'+esc(x.label)+'</div><div class="v" data-v="'+t.id+':'+i+'">'+(x.secret?'\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022':valHtml(x))+'</div><div class="b">'+
+          (x.secret?'<button class="ghost" data-show="'+t.id+':'+i+'" type="button">Show</button>':'')+'<button class="ghost" data-cp="'+t.id+':'+i+'" type="button">Copy</button></div></div>';}).join("")+'</details>':'';
+      return '<div class="task'+(t.end?' done':'')+'"><input type="checkbox" aria-label="Mark completed" data-c="'+t.id+'"'+(t.end?' checked':'')+'>'+
+        '<div><div class="t-title">'+esc(t.title)+b+'</div>'+(t.details?'<div class="t-det">'+esc(t.details)+'</div>':'')+
+        '<div class="dates">Started '+fmt(t.start)+(t.end?' \u2022 Finished '+fmt(t.end):'')+'</div>'+f+'</div>'+
+        '<div class="acts"><button class="ghost" data-e="'+t.id+'" type="button">Edit</button><button class="ghost" data-d="'+t.id+'" type="button">Delete</button></div></div>';
+    }).join(""):'<p class="empty">No tasks here yet.</p>';
+
+    var L=$("list");
+    function lookup(key){var p=key.split(":");var t=state.tasks.find(function(x){return x.id===p[0]});return t&&t.fields[+p[1]];}
+    L.querySelectorAll("[data-c]").forEach(function(c){c.onchange=function(){var t=state.tasks.find(function(x){return x.id===c.dataset.c});t.end=c.checked?today():null;save();render();};});
+    L.querySelectorAll("[data-d]").forEach(function(d){d.onclick=function(){
+      if(d.dataset.arm){state.tasks=state.tasks.filter(function(x){return x.id!==d.dataset.d});save();render();}
+      else{d.dataset.arm="1";d.textContent="Sure?";setTimeout(function(){d.dataset.arm="";d.textContent="Delete";},2500);}
+    };});
+    L.querySelectorAll("[data-e]").forEach(function(e){e.onclick=function(){startEdit(e.dataset.e);};});
+    L.querySelectorAll("[data-o]").forEach(function(d){d.addEventListener("toggle",function(){openIds[d.dataset.o]=d.open;});});
+    L.querySelectorAll("[data-cp]").forEach(function(b){b.onclick=function(){var f=lookup(b.dataset.cp);if(f)copy(f.value,b);};});
+    L.querySelectorAll("[data-show]").forEach(function(b){b.onclick=function(){
+      var f=lookup(b.dataset.show),el=L.querySelector('[data-v="'+b.dataset.show+'"]');if(!f||!el)return;
+      if(b.textContent==="Show"){el.textContent=f.value;b.textContent="Hide";}else{el.textContent="\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022";b.textContent="Show";}
+    };});
+  }
+
+  /* backup */
+  $("exp").onclick=function(){$("bk").value=JSON.stringify(state);$("bk").select();$("bkStatus").style.color="";$("bkStatus").textContent="Copy this text and keep it somewhere safe.";};
+  $("imp").onclick=function(){
+    try{
+      var p=JSON.parse($("bk").value);
+      if(!p||!Array.isArray(p.tasks))throw 0;
+      state={phone:String(p.phone||""),tasks:p.tasks.map(function(t){t.fields=Array.isArray(t.fields)?t.fields:[];return t;})};
+      save();refreshLock();$("phone").value=state.phone;render();
+      $("bkStatus").style.color="";$("bkStatus").textContent="Restored "+state.tasks.length+" tasks.";
+    }catch(e){$("bkStatus").style.color="var(--warn)";$("bkStatus").textContent="That text is not a valid backup.";}
+  };
+
+  refreshLock();render();
+})();
+</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}</script>
+</body>
+</html>
